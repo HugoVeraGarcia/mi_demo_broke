@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Clasificador con Teachable Machine</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- TensorFlow y Teachable Machine -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0f0f0f;
+            --card-color: #1c1c1c;
+            --text-color: #e0e0e0;
+            --accent: #888;
+            --highlight-bg: #0e3d23; /* verde oscuro para el ganador */
+        }
+
+        body {
+            font-family: "Inter", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            height: 100vh;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            font-weight: 500;
+            letter-spacing: 1px;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .card {
+            background-color: var(--card-color);
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        input[type="file"] {
+            margin-top: 10px;
+            background-color: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        #image-preview {
+            width: 100%;
+            max-width: 300px;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 1px solid #333;
+        }
+
+        #label-container {
+            margin-top: 25px;
+            font-size: 16px;
+            text-align: left;
+        }
+
+        #label-container div {
+            margin: 6px 0;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 14px;
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+
+        #label-container div:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .winner {
+            background-color: var(--highlight-bg) !important;
+            font-weight: bold;
+        }
+
+        footer {
+            margin-top: 40px;
+            font-size: 13px;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+    <h1>Clasificador con Teachable Machine</h1>
+
+    <div class="card">
+        <p>Sube una imagen para analizarla:</p>
+        <input type="file" id="file-input" accept="image/*">
+        <img id="image-preview" src="" alt="Vista previa">
+        <div id="label-container"></div>
+    </div>
+
+    <footer>Hecho con ❤️ usando TensorFlow.js + Teachable Machine</footer>
+
+    <script type="text/javascript">
+        const MODEL_URL = "https://teachablemachine.withgoogle.com/models/QlksclfPX/";
+        let model, labelContainer, maxPredictions;
+
+        async function init() {
+            const modelURL = MODEL_URL + "model.json";
+            const metadataURL = MODEL_URL + "metadata.json";
+
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            labelContainer = document.getElementById("label-container");
+            labelContainer.innerHTML = "";
+            for (let i = 0; i < maxPredictions; i++) {
+                labelContainer.appendChild(document.createElement("div"));
+            }
+        }
+
+        async function predict(imageElement) {
+            const prediction = await model.predict(imageElement);
+            prediction.sort((a, b) => b.probability - a.probability);
+
+            // Muestra todas las clases, marcando la ganadora
+            for (let i = 0; i < prediction.length; i++) {
+                const p = prediction[i];
+                const classPrediction = `${p.className}: ${(p.probability * 100).toFixed(1)}%`;
+                const labelDiv = labelContainer.childNodes[i];
+                labelDiv.innerHTML = classPrediction;
+                labelDiv.classList.remove("winner");
+                if (i === 0) {
+                    labelDiv.classList.add("winner"); // clase ganadora
+                }
+            }
+        }
+
+        document.getElementById("file-input").addEventListener("change", async function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const img = document.getElementById("image-preview");
+            img.src = window.URL.createObjectURL(file);
+            img.onload = async () => {
+                await predict(img);
+            };
+        });
+
+        init();
+    </script>
+</body>
+</html>
